@@ -33,6 +33,129 @@
 	Ejemplo: Ir leyendo registros de dos tablas e ir insertando en una tercera tabla en dependencia
     del cumplimiento de determinadas condiciones. El sp se llamara cursor_demo_1 y es el siguiente:
 		
+        DELIMITER $$
+		CREATE DEFINER=`root`@`%` PROCEDURE `cursor_demo_1`()
+		BEGIN
+
+		DECLARE done INT DEFAULT FALSE;
+		DECLARE a char(16);
+		DECLARE b, c int;
+		DECLARE cur1 cursor for select id, data from test.t_cursor_1;
+		DECLARE cur2 cursor for select i from test.t_cursor_2;
+    
+		DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+    
+		OPEN cur1;
+		OPEN cur2;
+    
+		read_loop: LOOP
+			
+			FETCH cur1 into b, a;
+			FETCH cur2 into c;
+         
+			IF done THEN
+				LEAVE read_loop;
+			END IF;
         
-		
+			IF b < c THEN
+				INSERT INTO test.t_cursor_3 VALUES(a,b);
+			ELSE 
+				INSERT INTO test.t_cursor_3 VALUES(a,c);
+			END IF;
+        
+		END LOOP read_loop;
+    
+		CLOSE cur1;
+		CLOSE cur2;
+    
+	END$$
+	DELIMITER ;
+
 */
+
+CALL cursor_demo_1();
+
+/*
+	Mismo procedimiento pero con el bucle While:
+		
+        DELIMITER $$
+		CREATE DEFINER=`root`@`%` PROCEDURE `cursor_demo_2`()
+		BEGIN
+
+		DECLARE done INT DEFAULT FALSE;
+		DECLARE a char(16);
+		DECLARE b, c int;
+		DECLARE cur1 cursor for select id, data from test.t_cursor_1;
+		DECLARE cur2 cursor for select i from test.t_cursor_2;
+    
+		DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+    
+		OPEN cur1;
+		OPEN cur2;
+    
+		WHILE done = FALSE DO
+			
+			FETCH cur1 into b, a;
+			FETCH cur2 into c;
+         
+			IF NOT done THEN
+				IF b < c THEN
+					INSERT INTO test.t_cursor_3 VALUES(a,b);
+				ELSE 
+					INSERT INTO test.t_cursor_3 VALUES(a,c);
+				END IF;
+			END IF;
+        
+		END WHILE;
+    
+		CLOSE cur1;
+		CLOSE cur2;
+    
+	END$$
+	DELIMITER ;
+
+*/
+CALL cursor_demo_2();
+
+/*
+	Ejercicio 1: Realizar el mismo cursor con el bucle REPEAT UNTIL
+    SP creado:
+		DELIMITER $$
+		CREATE DEFINER=`root`@`%` PROCEDURE `cursor_demo_3`()
+		BEGIN
+
+			DECLARE done INT DEFAULT FALSE;
+			DECLARE a char(16);
+			DECLARE b, c int;
+			DECLARE cur1 cursor for select id, data from test.t_cursor_1;
+			DECLARE cur2 cursor for select i from test.t_cursor_2;
+    
+			DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+    
+			OPEN cur1;
+			OPEN cur2;
+    
+			REPEAT
+			
+				FETCH cur1 into b, a;
+				FETCH cur2 into c;
+         
+				IF NOT done THEN
+					IF b < c THEN
+						INSERT INTO test.t_cursor_3 VALUES(a,b);
+					ELSE 
+						INSERT INTO test.t_cursor_3 VALUES(a,c);
+					END IF;
+				END IF;
+        
+				UNTIL done = TRUE
+			END REPEAT;
+    
+			CLOSE cur1;
+			CLOSE cur2;
+    
+		END$$
+		DELIMITER ;
+
+*/
+CALL cursor_demo_3();
